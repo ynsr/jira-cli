@@ -40,6 +40,7 @@ var rootWorkflows = []string{
 	"2. Find and inspect issues: jira issue list --plain -> jira issue view PROJ-123 --plain",
 	"3. Create and transition issue: jira issue create -tTask -s\"Fix bug\" --no-input -> jira issue move PROJ-123 \"In Progress\"",
 	"4. Sprint and epic triage: jira sprint list --current --plain -> jira epic list --table --plain",
+	"5. Manage attachments: jira issue attach list PROJ-123 -> jira issue attach upload PROJ-123 ./screenshot.png",
 }
 
 var rootContractGotchas = []string{
@@ -192,6 +193,52 @@ var commandCatalog = map[string]CommandMeta{
 		Required: "ISSUE-KEY, WATCHER",
 		Examples: []string{
 			"jira issue watch PROJ-123 user@example.com",
+		},
+	},
+	"issue attach": {
+		Flow: "jira issue attach list PROJ-123 -> jira issue attach upload PROJ-123 ./file.png",
+	},
+	"issue attach list": {
+		Safety:   []string{SafetyReadOnly},
+		Output:   "Table of attachments (ID, filename, size, author, created) on stdout.",
+		Required: "ISSUE-KEY",
+		Examples: []string{
+			"jira issue attach list PROJ-123",
+		},
+	},
+	"issue attach upload": {
+		Safety:   []string{SafetyMutatesRemote},
+		Required: "ISSUE-KEY, FILE [FILE...]",
+		Examples: []string{
+			"jira issue attach upload PROJ-123 ./screenshot.png ./logs.txt",
+		},
+	},
+	"issue attach download": {
+		Safety:    []string{SafetyMutatesLocal, SafetyIdempotent},
+		Output:    "Attachment files saved to --dir (default .); use --all to fetch every attachment.",
+		Required:  "ISSUE-KEY, [ATTACHMENT-ID...]",
+		FlagsHint: "--dir, --all",
+		Examples: []string{
+			"jira issue attach download PROJ-123 10000 10001 --dir ./downloads",
+			"jira issue attach download PROJ-123 --all --dir ./downloads",
+		},
+	},
+	"issue attach delete": {
+		Safety:      []string{SafetyMutatesRemote, SafetyDestructive},
+		Constraints: "irreversible deletion of the listed attachment IDs",
+		Required:    "ISSUE-KEY, ATTACHMENT-ID [ATTACHMENT-ID...]",
+		Examples: []string{
+			"jira issue attach delete PROJ-123 10000 10001",
+		},
+	},
+	"issue attach update": {
+		Safety:      []string{SafetyMutatesRemote, SafetyDestructive},
+		Constraints: "delete-then-reupload under the same name; replacement gets a new ID; failed upload loses the old file",
+		Required:    "ISSUE-KEY, [ATTACHMENT-ID], FILE",
+		FlagsHint:   "--by-name",
+		Examples: []string{
+			"jira issue attach update PROJ-123 10000 ./screenshot.png",
+			"jira issue attach update PROJ-123 ./screenshot.png --by-name",
 		},
 	},
 	"issue worklog": {
