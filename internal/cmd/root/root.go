@@ -24,6 +24,7 @@ import (
 	"github.com/ankitpokhrel/jira-cli/internal/cmd/version"
 	"github.com/ankitpokhrel/jira-cli/internal/cmdutil"
 	jiraConfig "github.com/ankitpokhrel/jira-cli/internal/config"
+	v "github.com/ankitpokhrel/jira-cli/internal/version"
 	"github.com/ankitpokhrel/jira-cli/pkg/jira"
 )
 
@@ -70,13 +71,17 @@ func init() {
 // NewCmdRoot is a root command.
 func NewCmdRoot() *cobra.Command {
 	cmd := cobra.Command{
-		Use:   "jira <command> <subcommand>",
-		Short: "Interactive Jira CLI",
-		Long:  "Interactive Jira command line.",
+		Use:     "jira <command> <subcommand>",
+		Short:   "Interactive Jira CLI",
+		Long:    "Interactive Jira command line.",
+		Version: v.Version,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return cmd.Help()
 		},
 		PersistentPreRun: func(cmd *cobra.Command, _ []string) {
+			if isHelpFlagSet(cmd) {
+				return
+			}
 			subCmd := cmd.Name()
 			if !cmdRequireToken(subCmd) {
 				return
@@ -111,6 +116,12 @@ func NewCmdRoot() *cobra.Command {
 		),
 	)
 	cmd.PersistentFlags().BoolVar(&debug, "debug", false, "Turn on debug output")
+	cmd.PersistentFlags().Bool("help-full", false, "Print full agent/man-page help and exit")
+	cmd.PersistentFlags().Bool("help-compact", false, "Print compact help and exit")
+	cmd.PersistentFlags().Bool("help-json", false, "Print structured JSON help and exit")
+	cmd.PersistentFlags().Bool("compact", false, "Use compact help format")
+	cmd.PersistentFlags().Bool("concise", false, "Alias for --compact")
+	cmd.PersistentFlags().Bool("no-color", false, "Disable ANSI color output")
 
 	cmd.SetHelpFunc(helpFunc)
 
@@ -119,6 +130,7 @@ func NewCmdRoot() *cobra.Command {
 	_ = viper.BindPFlag("debug", cmd.PersistentFlags().Lookup("debug"))
 
 	addChildCommands(&cmd)
+	wrapHelpFlags(&cmd)
 
 	return &cmd
 }
